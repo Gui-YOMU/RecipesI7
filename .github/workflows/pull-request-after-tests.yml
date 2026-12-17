@@ -1,0 +1,17 @@
+name: Créer une pull request après exécution des tests
+
+on: 
+  push:
+    branches:
+      - develop
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du projet
+        uses: actions/checkout@v6
+      - name: Installation des dépendances
+        run: npm ci
+      - name: Lancement des tests
+        run: npm run test
