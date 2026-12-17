@@ -32,6 +32,7 @@ jobs:
         run: |
           gh pr create \
             --title "$TITLE" \
+            --body "Nouvelle pull request" \
             --base main \
             --head develop
         
