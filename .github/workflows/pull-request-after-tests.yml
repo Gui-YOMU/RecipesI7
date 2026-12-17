@@ -22,9 +22,25 @@ jobs:
       - name: Lancement des tests
         run: npm run test
   
-  create-pull-request:
+  check-pull-request:
     needs: tests
-    if: success()
+    runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.pr_list.outputs.result }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Récupération du projet
+        uses: actions/checkout@v6
+      - name: Vérification des pull requests existantes
+        id: pr_list
+        run: |
+          COUNT=$(gh pr list --base main --head develop --state open --json number --jq 'length')
+          echo "result=$COUNT" >> $GITHUB_OUTPUT
+        
+  create-pull-request:
+    needs: check-pull-request
+    if: needs.check-pull-request.outputs.result == '0'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
