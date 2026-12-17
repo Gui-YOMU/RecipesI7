@@ -15,3 +15,21 @@ jobs:
         run: npm ci
       - name: Lancement des tests
         run: npm run test
+  
+  create-pull-request:
+    needs: tests
+    if: success()
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TITLE: ${{ github.event.head_commit.message }}
+    steps:
+      - name: Récupération du projet
+        uses: actions/checkout@v6
+      - name: Création de la pull request
+        run: |
+          gh pr create \
+            --title "$TITLE" \
+            --base main \
+            --head develop
+        
