@@ -5,9 +5,15 @@ on:
     branches:
       - develop
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   tests:
     runs-on: ubuntu-latest
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
     steps:
       - name: Récupération du projet
         uses: actions/checkout@v6
@@ -15,3 +21,38 @@ jobs:
         run: npm ci
       - name: Lancement des tests
         run: npm run test
+  
+  check-pull-request:
+    needs: tests
+    runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.pr_list.outputs.result }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Récupération du projet
+        uses: actions/checkout@v6
+      - name: Vérification des pull requests existantes
+        id: pr_list
+        run: |
+          COUNT=$(gh pr list --base main --head develop --state open --json number --jq 'length')
+          echo "result=$COUNT" >> $GITHUB_OUTPUT
+        
+  create-pull-request:
+    needs: check-pull-request
+    if: needs.check-pull-request.outputs.result == '0'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TITLE: ${{ github.event.head_commit.message }}
+    steps:
+      - name: Récupération du projet
+        uses: actions/checkout@v6
+      - name: Création de la pull request
+        run: |
+          gh pr create \
+            --title "$TITLE" \
+            --body "Nouvelle pull request" \
+            --base main \
+            --head develop
+        
